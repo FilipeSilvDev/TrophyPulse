@@ -1,0 +1,40 @@
+@import './base.css';
+
+body {
+  user-select: none;
+  overflow: hidden;
+}
+
+code {
+  font-weight: 600;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background-color: var(--color-background-mute);
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    SF Mono,
+    Menlo,
+    Consolas,
+    Liberation Mono,
+    monospace;
+  font-size: 85%;
+}
+
+/* Janela principal do TrophyPulse */
+.app-shell {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+/* Janela do Overlay (100% transparente e sem bloqueio de mouse) */
+.overlay-shell {
+  position: fixed;
+  inset: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}

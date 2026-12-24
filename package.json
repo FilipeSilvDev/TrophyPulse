@@ -1,0 +1,95 @@
+{
+  "name": "trophypulse",
+  "desktopName": "trophypulse.desktop",
+  "author": "TrophyPulse",
+  "version": "1.0.0",
+  "description": "Notificações de conquistas da Steam no estilo PlayStation 5",
+  "main": "out/main/index.js",
+  "homepage": "https://github.com/FilipeSilvDev/TrophyPulse#readme",
+  "repository": {
+    "url": "https://github.com/FilipeSilvDev/TrophyPulse"
+  },
+  "bugs": {
+    "url": "https://github.com/FilipeSilvDev/TrophyPulse/issues"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "lint": "eslint --cache .",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
+    "start": "electron-vite preview",
+    "dev": "electron-vite dev -- --ozone-platform=x11",
+    "build": "npm run typecheck && electron-vite build",
+    "postinstall": "install-electron && electron-builder install-app-deps",
+    "build:unpack": "npm run build && electron-builder --dir",
+    "build:win": "npm run build && electron-builder --win",
+    "build:mac": "electron-vite build && electron-builder --mac",
+    "build:linux": "electron-vite build && electron-builder --linux"
+  },
+  "dependencies": {
+    "@electron-toolkit/preload": "^3.0.2",
+    "@electron-toolkit/utils": "^4.0.0",
+    "better-sqlite3": "^13.2.0",
+    "chokidar": "^6.0.1",
+    "electron-updater": "^6.8.9",
+    "framer-motion": "^15.0.3",
+    "lucide-react": "^1.96.0",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@electron-toolkit/eslint-config-prettier": "^3.0.1",
+    "@electron-toolkit/eslint-config-ts": "^4.0.0",
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@electron/rebuild": "^4.2.1",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^44.7.2",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^6.0.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "prettier": "^3.9.10",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.3.4"
+  },
+  "build": {
+    "appId": "com.TrophyPulse.FilipeSilvDev",
+        "productName": "TrophyPulse",
+        "afterPack": "build/afterPack.js",
+        "directories": {
+          "output": "_release"
+        },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "FilipeSilvDev",
+        "repo": "TrophyPulse",
+        "vPrefixedTagName": false
+      }
+    ],
+    "linux": {
+      "target": "AppImage",
+      "executableName": "trophypulse",
+      "artifactName": "TrophyPulse_V${version}.AppImage",
+      "icon": "src/renderer/src/img/logo/trophypulse-icon-256.png",
+      "category": "Utility",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "TrophyPulse",
+          "Comment": "Notificações de conquistas da Steam no estilo PS5",
+          "Categories": "Game;Utility;",
+          "StartupWMClass": "trophypulse"
+        }
+      }
+    }
+  }
+}

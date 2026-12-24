@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="tpGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#CBD5E1"/><stop offset=".45" stop-color="#38BDF8"/><stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <mask id="tpCut"><rect width="240" height="240" fill="white"/>
+      <polyline points="30,116 86,116 104,76 128,150 142,116 210,116" fill="none" stroke="black" stroke-width="17" stroke-linejoin="miter" stroke-linecap="square"/></mask>
+  </defs>
+  <g mask="url(#tpCut)">
+    <g fill="none" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M62 60 H36 L43 104 C46 124 57 136 72 141" stroke="#94A3B8" stroke-width="11"/>
+      <path d="M178 60 H204 L197 104 C194 124 183 136 168 141" stroke="#0284C7" stroke-width="11"/>
+      <path d="M58 30 H182 L173 100 C167 140 150 164 120 173 C90 164 73 140 67 100 Z" stroke="url(#tpGrad)" stroke-width="14"/>
+    </g>
+    <polygon points="113,166 127,166 130,198 110,198" fill="#2563EB"/>
+    <polygon points="84,218 156,218 144,198 96,198" fill="#2563EB"/>
+  </g>
+  <polyline points="30,116 86,116 104,76 128,150 142,116 210,116" fill="none" stroke="#06B6D4" stroke-width="9" stroke-linejoin="miter" stroke-linecap="square"/></svg>

@@ -1,0 +1,91 @@
+name: Bug Report
+description: Reporte um bug ou comportamento inesperado no TrophyPulse.
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar o **TrophyPulse**! Preencha os campos abaixo com o máximo de detalhes possível para conseguirmos reproduzir e corrigir o problema.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrição do bug
+      description: Explique de forma clara e objetiva o que aconteceu.
+      placeholder: O overlay de notificação não apareceu ao desbloquear uma conquista...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Como reproduzir
+      description: Liste os passos necessários para reproduzir o comportamento.
+      placeholder: |
+        1. Abra o TrophyPulse (v1.0.0)
+        2. Inicie o jogo '...'
+        3. Faça '...'
+        4. Veja o erro
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado
+      description: O que você esperava que acontecesse?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Sistema Operacional
+      options:
+        - Linux (Arch / CachyOS / Manjaro)
+        - Linux (Ubuntu / Debian / Pop!_OS)
+        - Linux (Fedora / Outro)
+        - Windows 10 / 11
+    validations:
+      required: true
+
+  - type: dropdown
+    id: display_server
+    attributes:
+      label: Servidor Gráfico (Linux)
+      description: Se estiver no Windows, selecione "Não se aplica".
+      options:
+        - Wayland (GNOME / KDE / Hyprland / iNiR Shell)
+        - X11 / XWayland
+        - Não se aplica (Windows)
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Versão do TrophyPulse
+      placeholder: "Ex.: v1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Método de instalação
+      options:
+        - AppImage
+        - Código fonte (npm run dev)
+        - Outro
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots
+      description: Cole aqui a saída do terminal (se houver) ou arraste capturas de tela.
+      render: shell
+    validations:
+      required: false

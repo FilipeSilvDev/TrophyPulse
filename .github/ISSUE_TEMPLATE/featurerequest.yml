@@ -1,0 +1,49 @@
+name: Feature Request
+description: Sugira uma nova funcionalidade ou melhoria para o TrophyPulse.
+title: "[FEAT] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tem uma ideia para deixar o **TrophyPulse** ainda melhor? Conte para nós!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema ou necessidade isso resolve?
+      description: Descreva a situação ou limitação atual.
+      placeholder: Eu gostaria de poder mover a notificação para o canto inferior esquerdo...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solução proposta
+      description: Como você imagina essa funcionalidade funcionando?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área do projeto
+      options:
+        - Overlay / Notificação (Visual e Animações)
+        - Áudio / Efeitos Sonoros
+        - Integração com a Steam
+        - Dashboard / Histórico / Banco de Dados
+        - Notification Studio / Temas
+        - Build / Compatibilidade (Linux / Windows)
+        - Outro
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas (opcional)
+      description: Se já pensou em outra forma de resolver isso ou tem referências visuais/links, coloque aqui.
+    validations:
+      required: false
