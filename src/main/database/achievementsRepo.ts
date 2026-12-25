@@ -15,6 +15,10 @@ export interface AchievementRecord {
   notified: boolean
 }
 
+export interface AchievementWithGame extends AchievementRecord {
+  gameName: string
+}
+
 export function ensureGameExists(appId: number, name: string): void {
   const db = getDatabase()
   db.prepare(
@@ -172,5 +176,75 @@ export function getRecentUnlockedAchievements(limit = 20): AchievementRecord[] {
     unlocked: row.unlocked === 1,
     unlockedAt: row.unlocked_at,
     notified: row.notified === 1
+  }))
+}
+
+export function getAllAchievements(filters?: {
+  appId?: number
+  tier?: TrophyTier
+  unlockedOnly?: boolean
+}): AchievementWithGame[] {
+  const db = getDatabase()
+  const conditions: string[] = []
+  const params: Array<string | number> = []
+
+  if (filters?.appId) {
+    conditions.push('a.app_id = ?')
+    params.push(filters.appId)
+  }
+
+  if (filters?.tier) {
+    conditions.push('a.tier = ?')
+    params.push(filters.tier)
+  }
+
+  if (filters?.unlockedOnly !== undefined) {
+    conditions.push('a.unlocked = ?')
+    params.push(filters.unlockedOnly ? 1 : 0)
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+
+  const rows = db
+    .prepare(
+      `
+      SELECT
+        a.id, a.app_id, a.api_name, a.display_name, a.description, a.icon_url,
+        a.rarity, a.tier, a.unlocked, a.unlocked_at, a.notified,
+        g.name AS game_name
+      FROM achievements a
+      INNER JOIN games g ON g.app_id = a.app_id
+      ${whereClause}
+      ORDER BY a.unlocked DESC, COALESCE(a.unlocked_at, 0) DESC, a.rarity ASC, a.display_name ASC
+    `
+    )
+    .all(...params) as Array<{
+    id: string
+    app_id: number
+    api_name: string
+    display_name: string
+    description: string | null
+    icon_url: string | null
+    rarity: number | null
+    tier: TrophyTier
+    unlocked: number
+    unlocked_at: number | null
+    notified: number
+    game_name: string
+  }>
+
+  return rows.map((row) => ({
+    id: row.id,
+    appId: row.app_id,
+    apiName: row.api_name,
+    displayName: row.display_name,
+    description: row.description ?? '',
+    iconUrl: row.icon_url,
+    rarity: row.rarity,
+    tier: row.tier,
+    unlocked: row.unlocked === 1,
+    unlockedAt: row.unlocked_at,
+    notified: row.notified === 1,
+    gameName: row.game_name
   }))
 }
