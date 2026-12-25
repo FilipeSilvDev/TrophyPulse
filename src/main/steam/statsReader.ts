@@ -82,7 +82,8 @@ export function readGameSchema(steamPath: string, appId: number): AchievementSch
 export function readUnlockedAchievements(
   steamPath: string,
   steamId3: string,
-  appId: number
+  appId: number,
+  validKeys?: Set<string>
 ): Map<string, UnlockedAchievementState> {
   const statsPath = join(steamPath, 'appcache', 'stats', `UserGameStats_${steamId3}_${appId}.bin`)
   const result = new Map<string, UnlockedAchievementState>()
@@ -95,24 +96,14 @@ export function readUnlockedAchievements(
   for (const [statId, entry] of Object.entries(cache)) {
     if (typeof entry !== 'object' || entry === null) continue
     const entryObj = entry as BinaryVdfObject
-
-    // Bitmask de conquistas desbloqueadas + timestamps
-    const dataVal = typeof entryObj.data === 'number' ? entryObj.data : 0
     const achievementTimes = entryObj.AchievementTimes as BinaryVdfObject | undefined
 
     if (achievementTimes) {
       for (const [bitKey, timeVal] of Object.entries(achievementTimes)) {
         const ts = Number(timeVal)
-        if (ts > 0) {
-          const key = `${statId}:${bitKey}`
+        const key = `${statId}:${bitKey}`
+        if (ts > 0 && (!validKeys || validKeys.has(key))) {
           result.set(key, { key, unlockedAt: ts })
-        }
-      }
-    } else if (dataVal !== 0) {
-      for (let bit = 0; bit < 32; bit++) {
-        if ((dataVal & (1 << bit)) !== 0) {
-          const key = `${statId}:${bit}`
-          result.set(key, { key, unlockedAt: Math.floor(Date.now() / 1000) })
         }
       }
     }
