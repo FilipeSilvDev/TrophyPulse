@@ -27,6 +27,16 @@ export interface RecentAchievement {
   notified: boolean
 }
 
+export interface AchievementWithGame extends RecentAchievement {
+  gameName: string
+}
+
+export interface AchievementFilters {
+  appId?: number
+  tier?: TrophyTier
+  unlockedOnly?: boolean
+}
+
 export interface AppStatus {
   platform: NodeJS.Platform
   isWayland: boolean
@@ -74,5 +84,6 @@ export interface TrophyPulseAPI {
   triggerTestNotification: (tier?: TrophyTier) => Promise<void>
   onOverlayNotify: (callback: (payload: TrophyNotificationPayload) => void) => () => void
   getRecentAchievements: (limit?: number) => Promise<RecentAchievement[]>
+  getAllAchievements: (filters?: AchievementFilters) => Promise<AchievementWithGame[]>
   quitApp: () => Promise<void>
 }

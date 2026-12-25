@@ -4,13 +4,13 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
 import { initDatabase, getDatabase, closeDatabase } from './database'
-import type { AppStatus, TrophyTier } from '../shared/ipc'
+import type { AppStatus, TrophyTier, AchievementFilters } from '../shared/ipc'
 import { scanSteam } from './steam/steamFinder'
 import { getStoredGames, upsertGames } from './database/gamesRepo'
 import { detectRunningSteamAppId } from './tracker/activeGame'
 import { notificationQueue } from './tracker/notificationQueue'
 import { achievementWatcher } from './tracker/achievementWatcher'
-import { getRecentUnlockedAchievements } from './database/achievementsRepo'
+import { getRecentUnlockedAchievements, getAllAchievements } from './database/achievementsRepo'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -74,6 +74,10 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('achievements:recent', (_event, limit = 10) => {
     return getRecentUnlockedAchievements(limit)
+  })
+
+  ipcMain.handle('achievements:all', (_event, filters?: AchievementFilters) => {
+    return getAllAchievements(filters)
   })
 
   ipcMain.handle('app:quit', () => {
