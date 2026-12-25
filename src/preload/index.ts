@@ -5,13 +5,9 @@ import { TrophyNotificationPayload, TrophyPulseAPI } from '../shared/ipc'
 
 // Custom APIs for renderer
 const api: TrophyPulseAPI = {
-  getAppStatus: () => ipcRenderer.invoke('app:get-status'),
-  getSetting: (key) => ipcRenderer.invoke('settings:get', key),
-  setSetting: (key, value) => ipcRenderer.invoke('settings:set', key, value),
   scanSteam: () => ipcRenderer.invoke('steam:scan'),
   getGames: () => ipcRenderer.invoke('games:list'),
   getActiveAppId: () => ipcRenderer.invoke('tracker:active-game'),
-  triggerTestNotification: (tier) => ipcRenderer.invoke('overlay:test', tier),
   onOverlayNotify: (callback: (payload: TrophyNotificationPayload) => void) => {
     const handler = (
       _event: Electron.IpcRendererEvent,
@@ -24,7 +20,6 @@ const api: TrophyPulseAPI = {
   },
   getRecentAchievements: (limit = 10) => ipcRenderer.invoke('achievements:recent', limit),
   getAllAchievements: (filters) => ipcRenderer.invoke('achievements:all', filters),
-  testDiscordWebhook: (url: string) => ipcRenderer.invoke('discord:test', url),
   onDiscordCardRender: (cb: (payload: TrophyNotificationPayload) => void) => {
     const listener = (_e: Electron.IpcRendererEvent, payload: TrophyNotificationPayload): void =>
       cb(payload)
@@ -32,6 +27,20 @@ const api: TrophyPulseAPI = {
     return () => ipcRenderer.removeListener('discord-card:ready', listener)
   },
   notifyDiscordCardReady: () => ipcRenderer.send('discord-card:ready'),
+
+  // Discord Link:
+  testDiscordWebhook: (url: string) => ipcRenderer.invoke('discord:test', url),
+  getBotLinkStatus: () => ipcRenderer.invoke('bot:status'),
+  linkBotAccount: (code: string, apiUrl?: string) => ipcRenderer.invoke('bot:link', code, apiUrl),
+  unlinkBotAccount: () => ipcRenderer.invoke('bot:unlink'),
+  syncBotAchievements: () => ipcRenderer.invoke('bot:sync-achievements'),
+  getBotSyncStatus: () => ipcRenderer.invoke('bot:sync-status'),
+
+  // Aplicativo Config:
+  getAppStatus: () => ipcRenderer.invoke('app:get-status'),
+  getSetting: (key) => ipcRenderer.invoke('settings:get', key),
+  setSetting: (key, value) => ipcRenderer.invoke('settings:set', key, value),
+  triggerTestNotification: (tier) => ipcRenderer.invoke('overlay:test', tier),
   quitApp: () => ipcRenderer.invoke('app:quit')
 }
 
