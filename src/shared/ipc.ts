@@ -67,6 +67,13 @@ export interface SteamInfo {
   games: SteamGame[]
 }
 
+export interface DiscordWebhookSettings {
+  enabled: boolean
+  url: string
+  minTier: 'bronze' | 'silver' | 'gold' | 'rare' | 'platinum'
+  notifyPlatinum: boolean
+}
+
 export interface TrophyPulseAPI {
   getAppStatus: () => Promise<AppStatus>
   getSetting: (key: string) => Promise<string | null>
@@ -85,5 +92,8 @@ export interface TrophyPulseAPI {
   onOverlayNotify: (callback: (payload: TrophyNotificationPayload) => void) => () => void
   getRecentAchievements: (limit?: number) => Promise<RecentAchievement[]>
   getAllAchievements: (filters?: AchievementFilters) => Promise<AchievementWithGame[]>
+  testDiscordWebhook: (url: string) => Promise<{ ok: boolean; error?: string }>
+  onDiscordCardRender: (cb: (payload: TrophyNotificationPayload) => void) => () => void
+  notifyDiscordCardReady: () => void
   quitApp: () => Promise<void>
 }

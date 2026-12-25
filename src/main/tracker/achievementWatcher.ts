@@ -16,6 +16,9 @@ import {
 } from '../database/achievementsRepo'
 import { detectRunningSteamAppId } from './activeGame'
 import { notificationQueue } from './notificationQueue'
+import { getSetting } from '../database/settingsRepo'
+import { sendDiscordTrophyNotification, shouldSendTier } from '../discord/discordWebhook'
+import type { TrophyTier, TrophyNotificationPayload } from '../../shared/ipc'
 
 interface TrackedGameContext {
   appId: number
@@ -79,6 +82,21 @@ export class AchievementWatcher {
       this.watcher = null
     }
     this.activeContext = null
+  }
+
+  private dispatchDiscordIfEnabled(payload: TrophyNotificationPayload): void {
+    const discordEnabled = getSetting('discord_webhook_enabled') === '1'
+    const discordUrl = getSetting('discord_webhook_url') ?? ''
+    const discordMinTier = (getSetting('discord_min_tier') ?? 'bronze') as TrophyTier
+    const discordNotifyPlatinum = getSetting('discord_notify_platinum') !== '0'
+
+    if (
+      discordEnabled &&
+      discordUrl &&
+      shouldSendTier(payload.tier, discordMinTier, discordNotifyPlatinum)
+    ) {
+      void sendDiscordTrophyNotification(discordUrl, payload)
+    }
   }
 
   private async syncActiveGame(): Promise<void> {
@@ -173,7 +191,7 @@ export class AchievementWatcher {
       const rarity = this.activeContext.rarities.get(meta.apiName)
       const tier = classifyTierByRarity(rarity)
 
-      notificationQueue.enqueue({
+      const payload: TrophyNotificationPayload = {
         id: `${achievementId}-${Date.now()}`,
         appId: this.activeContext.appId,
         gameName: this.activeContext.gameName,
@@ -183,7 +201,10 @@ export class AchievementWatcher {
         rarity,
         iconUrl: meta.iconUrl,
         durationMs: 4500
-      })
+      }
+
+      notificationQueue.enqueue(payload)
+      this.dispatchDiscordIfEnabled(payload)
     }
 
     // Verifica Platina (100% das conquistas do jogo)
@@ -193,7 +214,8 @@ export class AchievementWatcher {
       this.activeContext.knownUnlocked.size >= this.activeContext.schema.size
     ) {
       this.activeContext.platinumNotified = true
-      notificationQueue.enqueue({
+
+      const platinumPayload: TrophyNotificationPayload = {
         id: `${this.activeContext.appId}-platinum-${Date.now()}`,
         appId: this.activeContext.appId,
         gameName: this.activeContext.gameName,
@@ -201,7 +223,10 @@ export class AchievementWatcher {
         description: `100% em ${this.activeContext.gameName}`,
         tier: 'platinum',
         durationMs: 6500
-      })
+      }
+
+      notificationQueue.enqueue(platinumPayload)
+      this.dispatchDiscordIfEnabled(platinumPayload)
     }
   }
 }

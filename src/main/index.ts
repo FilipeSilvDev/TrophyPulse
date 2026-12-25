@@ -11,8 +11,9 @@ import { detectRunningSteamAppId } from './tracker/activeGame'
 import { notificationQueue } from './tracker/notificationQueue'
 import { achievementWatcher } from './tracker/achievementWatcher'
 import { getRecentUnlockedAchievements, getAllAchievements } from './database/achievementsRepo'
+import { sendDiscordTrophyNotification } from './discord/discordWebhook'
 
-let mainWindow: BrowserWindow | null = null
+const mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let isQuitting = false
 
@@ -78,6 +79,19 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('achievements:all', (_event, filters?: AchievementFilters) => {
     return getAllAchievements(filters)
+  })
+
+  ipcMain.handle('discord:test', async (_event, url: string) => {
+    return sendDiscordTrophyNotification(url, {
+      id: `test-${Date.now()}`,
+      appId: 0,
+      gameName: 'TrophyPulse',
+      title: 'Teste de Webhook',
+      description: 'Conexão com o Discord funcionando perfeitamente.',
+      tier: 'gold',
+      rarity: 12.4,
+      durationMs: 4500
+    })
   })
 
   ipcMain.handle('app:quit', () => {

@@ -24,6 +24,14 @@ const api: TrophyPulseAPI = {
   },
   getRecentAchievements: (limit = 10) => ipcRenderer.invoke('achievements:recent', limit),
   getAllAchievements: (filters) => ipcRenderer.invoke('achievements:all', filters),
+  testDiscordWebhook: (url: string) => ipcRenderer.invoke('discord:test', url),
+  onDiscordCardRender: (cb: (payload: TrophyNotificationPayload) => void) => {
+    const listener = (_e: Electron.IpcRendererEvent, payload: TrophyNotificationPayload): void =>
+      cb(payload)
+    ipcRenderer.on('discord-card:render', listener)
+    return () => ipcRenderer.removeListener('discord-card:ready', listener)
+  },
+  notifyDiscordCardReady: () => ipcRenderer.send('discord-card:ready'),
   quitApp: () => ipcRenderer.invoke('app:quit')
 }
 
