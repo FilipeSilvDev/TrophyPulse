@@ -43,16 +43,54 @@ function OverlayView(): React.JSX.Element {
   )
 }
 
+function DiscordCardView(): React.JSX.Element {
+  const [payload, setPayload] = useState<TrophyNotificationPayload | null>(null)
+
+  useEffect(() => {
+    const unsubscribe = window.trophypulse.onDiscordCardRender((data) => {
+      setPayload(data)
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          window.trophypulse.notifyDiscordCardReady()
+        }, 150)
+      })
+    })
+    return unsubscribe
+  }, [])
+
+  if (!payload) return <div style={{ background: 'transparent' }} />
+
+  return (
+    <div
+      style={{
+        width: '100vw',
+        height: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'transparent'
+      }}
+    >
+      <PS5TrophyToast notification={payload} />
+    </div>
+  )
+}
+
 function App(): React.JSX.Element {
   const [isOverlay] = useState(() => {
     const hash = window.location.hash.toLowerCase()
     return hash === '#/overlay' || hash === '#overlay' || hash.includes('overlay')
   })
+  const [isDiscordCard] = useState(() => window.location.hash === '#/discord-card')
   const [page, setPage] = useState<NavPage>('home')
 
-  // Esse return precisa vir ANTES de qualquer HTML da interface principal!
+  // Returns condicionais sempre DEPOIS de todos os hooks
   if (isOverlay) {
     return <OverlayView />
+  }
+
+  if (isDiscordCard) {
+    return <DiscordCardView />
   }
 
   const navItems: Array<{ id: NavPage; label: string; icon: React.ReactNode }> = [
@@ -122,6 +160,7 @@ function App(): React.JSX.Element {
             )
           })}
         </nav>
+
         <button
           onClick={() => window.trophypulse.quitApp()}
           style={{
