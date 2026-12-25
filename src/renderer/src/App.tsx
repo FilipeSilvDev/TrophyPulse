@@ -6,6 +6,7 @@ import type { TrophyNotificationPayload } from '../../shared/ipc'
 
 import { HomePage } from './pages/HomePage'
 import { SettingsPage, loadTrophySettings } from './pages/SettingsPage'
+import { AchievementsPage } from './pages/AchievementsPage'
 
 import logoHorizontal from './img/logo/trophypulse-horizontal-light.svg'
 
@@ -147,11 +148,7 @@ function App(): React.JSX.Element {
       {/* Conteúdo principal */}
       <main style={{ flex: 1, overflowY: 'auto' }}>
         {page === 'home' && <HomePage />}
-        {page === 'achievements' && (
-          <div style={{ padding: 32, color: 'rgba(228,228,231,0.55)' }}>
-            Página de Conquistas (filtros por raridade e busca) — em breve.
-          </div>
-        )}
+        {page === 'achievements' && <AchievementsPage />}
         {page === 'studio' && (
           <div style={{ padding: 32, color: 'rgba(228,228,231,0.55)' }}>
             Notification Studio (posição, tamanho, volume e temas) — em breve.

@@ -23,6 +23,7 @@ const api: TrophyPulseAPI = {
     return () => ipcRenderer.removeListener('overlay:notify', handler)
   },
   getRecentAchievements: (limit = 10) => ipcRenderer.invoke('achievements:recent', limit),
+  getAllAchievements: (filters) => ipcRenderer.invoke('achievements:all', filters),
   quitApp: () => ipcRenderer.invoke('app:quit')
 }
 
