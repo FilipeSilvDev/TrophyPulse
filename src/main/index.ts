@@ -12,38 +12,19 @@ import { notificationQueue } from './tracker/notificationQueue'
 import { achievementWatcher } from './tracker/achievementWatcher'
 import { getRecentUnlockedAchievements, getAllAchievements } from './database/achievementsRepo'
 import { sendDiscordTrophyNotification } from './discord/discordWebhook'
+import {
+  getBotLinkStatus,
+  getBotSyncStatus,
+  linkBotWithCode,
+  syncExistingAchievementsToBot,
+  unlinkBotAccount
+} from './discord/botClient'
 
 const mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
 let isQuitting = false
 
 function registerIpcHandlers(): void {
-  ipcMain.handle('app:get-status', (): AppStatus => {
-    const isWayland =
-      process.env.XDG_SESSION_TYPE === 'wayland' || Boolean(process.env.WAYLAND_DISPLAY)
-
-    return {
-      platform: process.platform,
-      isWayland,
-      dbPath: join(app.getPath('userData'), 'trophypulse.db'),
-      version: app.getVersion()
-    }
-  })
-
-  ipcMain.handle('settings:get', (_event, key: string): string | null => {
-    const db = getDatabase()
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
-      { value: string } | undefined
-    return row ? row.value : null
-  })
-
-  ipcMain.handle('settings:set', (_event, key: string, value: string): void => {
-    const db = getDatabase()
-    db.prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run(key, value)
-  })
-
   ipcMain.handle('steam:scan', () => {
     const info = scanSteam()
     if (info.found && info.games.length > 0) {
@@ -60,6 +41,61 @@ function registerIpcHandlers(): void {
     return detectRunningSteamAppId()
   })
 
+  ipcMain.handle('achievements:recent', (_event, limit = 10) => {
+    return getRecentUnlockedAchievements(limit)
+  })
+
+  ipcMain.handle('achievements:all', (_event, filters?: AchievementFilters) => {
+    return getAllAchievements(filters)
+  })
+
+  // Discord Link:
+  ipcMain.handle('discord:test', async (_event, url: string) => {
+    return sendDiscordTrophyNotification(url, {
+      id: `test-${Date.now()}`,
+      appId: 0,
+      gameName: 'TrophyPulse',
+      title: 'Teste de Webhook',
+      description: 'Conexão com o Discord funcionando perfeitamente.',
+      tier: 'gold',
+      rarity: 12.4,
+      durationMs: 4500
+    })
+  })
+
+  ipcMain.handle('bot:status', () => {
+    return getBotLinkStatus()
+  })
+
+  ipcMain.handle('bot:link', async (_event, code: string, apiUrl?: string) => {
+    return linkBotWithCode(code, apiUrl)
+  })
+
+  ipcMain.handle('bot:unlink', () => {
+    unlinkBotAccount()
+  })
+
+  ipcMain.handle('bot:sync-status', () => {
+    return getBotSyncStatus()
+  })
+
+  ipcMain.handle('bot:sync-achievements', async () => {
+    return syncExistingAchievementsToBot(true)
+  })
+
+  // Aplicativo Config:
+  ipcMain.handle('app:get-status', (): AppStatus => {
+    const isWayland =
+      process.env.XDG_SESSION_TYPE === 'wayland' || Boolean(process.env.WAYLAND_DISPLAY)
+
+    return {
+      platform: process.platform,
+      isWayland,
+      dbPath: join(app.getPath('userData'), 'trophypulse.db'),
+      version: app.getVersion()
+    }
+  })
+
   ipcMain.handle('overlay:test', (_event, tier: TrophyTier = 'gold') => {
     notificationQueue.enqueue({
       id: `test-${Date.now()}`,
@@ -73,25 +109,18 @@ function registerIpcHandlers(): void {
     })
   })
 
-  ipcMain.handle('achievements:recent', (_event, limit = 10) => {
-    return getRecentUnlockedAchievements(limit)
+  ipcMain.handle('settings:get', (_event, key: string): string | null => {
+    const db = getDatabase()
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
+      { value: string } | undefined
+    return row ? row.value : null
   })
 
-  ipcMain.handle('achievements:all', (_event, filters?: AchievementFilters) => {
-    return getAllAchievements(filters)
-  })
-
-  ipcMain.handle('discord:test', async (_event, url: string) => {
-    return sendDiscordTrophyNotification(url, {
-      id: `test-${Date.now()}`,
-      appId: 0,
-      gameName: 'TrophyPulse',
-      title: 'Teste de Webhook',
-      description: 'Conexão com o Discord funcionando perfeitamente.',
-      tier: 'gold',
-      rarity: 12.4,
-      durationMs: 4500
-    })
+  ipcMain.handle('settings:set', (_event, key: string, value: string): void => {
+    const db = getDatabase()
+    db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    ).run(key, value)
   })
 
   ipcMain.handle('app:quit', () => {

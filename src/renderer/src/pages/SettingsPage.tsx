@@ -6,12 +6,12 @@ import {
   Database,
   Info,
   Check,
-  Send,
-  Eye,
-  EyeOff,
-  MessageSquare
+  Bot,
+  Link2,
+  Unlink,
+  RefreshCw
 } from 'lucide-react'
-import type { AppStatus, TrophyTier } from '../../../shared/ipc'
+import type { AppStatus, BotLinkStatus, BotSyncStatus } from '../../../shared/ipc'
 
 export interface TrophySettings {
   soundEnabled: boolean
@@ -42,30 +42,23 @@ export function SettingsPage(): React.JSX.Element {
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [saved, setSaved] = useState(false)
 
-  // Estados do Discord Webhook
-  const [discordEnabled, setDiscordEnabled] = useState(false)
-  const [discordUrl, setDiscordUrl] = useState('')
-  const [discordMinTier, setDiscordMinTier] = useState<TrophyTier>('bronze')
-  const [discordNotifyPlatinum, setDiscordNotifyPlatinum] = useState(true)
-  const [showWebhookUrl, setShowWebhookUrl] = useState(false)
-  const [testingWebhook, setTestingWebhook] = useState(false)
-  const [webhookStatus, setWebhookStatus] = useState<{ ok: boolean; msg: string } | null>(null)
+  // Estados do Bot do Discord (/vincular)
+  const [botStatus, setBotStatus] = useState<BotLinkStatus | null>(null)
+  const [syncStatus, setSyncStatus] = useState<BotSyncStatus | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [linkCode, setLinkCode] = useState('')
+  const [botApiUrl, setBotApiUrl] = useState('http://localhost:3333')
+  const [linking, setLinking] = useState(false)
+  const [linkFeedback, setLinkFeedback] = useState<{ ok: boolean; text: string } | null>(null)
 
   useEffect(() => {
     loadTrophySettings().then(setSettings)
     window.trophypulse.getAppStatus().then(setStatus)
-
-    Promise.all([
-      window.trophypulse.getSetting('discord_webhook_enabled'),
-      window.trophypulse.getSetting('discord_webhook_url'),
-      window.trophypulse.getSetting('discord_min_tier'),
-      window.trophypulse.getSetting('discord_notify_platinum')
-    ]).then(([enabled, url, minTier, notifyPlat]) => {
-      setDiscordEnabled(enabled === '1')
-      setDiscordUrl(url ?? '')
-      setDiscordMinTier((minTier as TrophyTier) || 'bronze')
-      setDiscordNotifyPlatinum(notifyPlat !== '0')
+    window.trophypulse.getBotLinkStatus().then((s) => {
+      setBotStatus(s)
+      if (s.apiUrl) setBotApiUrl(s.apiUrl)
     })
+    window.trophypulse.getBotSyncStatus().then(setSyncStatus)
   }, [])
 
   const showSavedFeedback = (): void => {
@@ -80,36 +73,53 @@ export function SettingsPage(): React.JSX.Element {
     showSavedFeedback()
   }
 
-  const updateDiscordSetting = async (key: string, value: string): Promise<void> => {
-    await window.trophypulse.setSetting(key, value)
-    showSavedFeedback()
+  const handleLinkBot = async (): Promise<void> => {
+    setLinking(true)
+    setLinkFeedback(null)
+
+    const res = await window.trophypulse.linkBotAccount(linkCode, botApiUrl)
+    setLinking(false)
+
+    if (res.ok) {
+      setLinkCode('')
+      const [updated, updatedSync] = await Promise.all([
+        window.trophypulse.getBotLinkStatus(),
+        window.trophypulse.getBotSyncStatus()
+      ])
+      setBotStatus(updated)
+      setSyncStatus(updatedSync)
+      setLinkFeedback({ ok: true, text: 'Conta vinculada ao Discord com sucesso!' })
+    } else {
+      setLinkFeedback({ ok: false, text: res.error || 'Erro ao vincular conta.' })
+    }
   }
 
-  const handleTestWebhook = async (): Promise<void> => {
-    if (!discordUrl.trim()) {
-      setWebhookStatus({ ok: false, msg: 'Cole a URL do Webhook do Discord antes de testar.' })
-      return
-    }
+  const handleSyncAchievements = async (): Promise<void> => {
+    setSyncing(true)
+    setLinkFeedback(null)
 
-    setTestingWebhook(true)
-    setWebhookStatus(null)
+    const res = await window.trophypulse.syncBotAchievements()
+    setSyncing(false)
 
-    try {
-      const res = await window.trophypulse.testDiscordWebhook(discordUrl.trim())
-      if (res.ok) {
-        setWebhookStatus({ ok: true, msg: 'Mensagem de teste enviada para o Discord!' })
-      } else {
-        setWebhookStatus({ ok: false, msg: res.error || 'Falha ao enviar para o Discord.' })
-      }
-    } catch (err) {
-      setWebhookStatus({
-        ok: false,
-        msg: err instanceof Error ? err.message : 'Erro ao testar webhook.'
+    if (res.status) setSyncStatus(res.status)
+
+    if (res.ok) {
+      setLinkFeedback({
+        ok: true,
+        text: `Sincronizado! ${res.synced ?? 0} conquista(s) enviada(s) (${res.total ?? 0} no total).`
       })
-    } finally {
-      setTestingWebhook(false)
+    } else {
+      setLinkFeedback({ ok: false, text: res.error || 'Erro ao sincronizar conquistas.' })
     }
   }
+
+  const handleUnlinkBot = async (): Promise<void> => {
+    await window.trophypulse.unlinkBotAccount()
+    setBotStatus(await window.trophypulse.getBotLinkStatus())
+    setLinkFeedback({ ok: true, text: 'Conta desvinculada neste dispositivo.' })
+  }
+
+  const syncDisabled = syncing || (syncStatus !== null && syncStatus.remaining <= 0)
 
   return (
     <div style={styles.container}>
@@ -126,128 +136,115 @@ export function SettingsPage(): React.JSX.Element {
         )}
       </header>
 
-      {/* Discord Webhook */}
+      {/* Bot do Discord (/vincular) */}
       <section style={styles.card}>
         <div style={styles.cardHeader}>
-          <MessageSquare size={18} color="#5865F2" />
-          <h2 style={styles.cardTitle}>Discord Webhook</h2>
+          <Bot size={18} color="#5865F2" />
+          <h2 style={styles.cardTitle}>Bot do Discord (/vincular)</h2>
         </div>
 
-        <label style={styles.row}>
-          <div>
-            <div style={styles.label}>Enviar conquistas para o Discord</div>
-            <div style={styles.hint}>
-              Dispara um embed com a imagem do card estilo PS5 no canal configurado.
+        {botStatus?.linked ? (
+          <div style={styles.linkedBox}>
+            <div style={styles.linkedInfo}>
+              <div style={styles.linkedStatus}>
+                <Check size={15} /> Conta vinculada
+              </div>
+              <div style={styles.hint}>
+                Discord ID: <strong style={styles.infoInline}>{botStatus.discordId ?? '—'}</strong>
+                {' • '}
+                SteamID64: <strong style={styles.infoInline}>{botStatus.steamId64 ?? '—'}</strong>
+              </div>
+              <div style={styles.hint}>
+                API: <code style={styles.codeInline}>{botStatus.apiUrl}</code>
+              </div>
             </div>
-          </div>
-          <input
-            type="checkbox"
-            checked={discordEnabled}
-            onChange={(e) => {
-              const checked = e.target.checked
-              setDiscordEnabled(checked)
-              void updateDiscordSetting('discord_webhook_enabled', checked ? '1' : '0')
-            }}
-            style={styles.checkbox}
-          />
-        </label>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={styles.label}>URL do Webhook</div>
-          <div style={styles.urlRow}>
-            <input
-              type={showWebhookUrl ? 'text' : 'password'}
-              placeholder="https://discord.com/api/webhooks/..."
-              value={discordUrl}
-              onChange={(e) => {
-                const value = e.target.value
-                setDiscordUrl(value)
-                void updateDiscordSetting('discord_webhook_url', value.trim())
-              }}
-              style={styles.input}
-            />
-            <button
-              type="button"
-              onClick={() => setShowWebhookUrl((prev) => !prev)}
-              style={styles.iconButton}
-              title={showWebhookUrl ? 'Ocultar URL' : 'Mostrar URL'}
-            >
-              {showWebhookUrl ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-        </div>
-
-        <div style={styles.row}>
-          <div>
-            <div style={styles.label}>Raridade mínima</div>
-            <div style={styles.hint}>
-              Evita spam enviando apenas troféus a partir deste nível.
-            </div>
-          </div>
-          <select
-            value={discordMinTier}
-            onChange={(e) => {
-              const value = e.target.value as TrophyTier
-              setDiscordMinTier(value)
-              void updateDiscordSetting('discord_min_tier', value)
-            }}
-            style={styles.select}
-          >
-            <option value="bronze">Bronze (todas)</option>
-            <option value="silver">Prata ou superior</option>
-            <option value="gold">Ouro ou superior</option>
-            <option value="rare">Apenas Raras</option>
-          </select>
-        </div>
-
-        <label style={styles.row}>
-          <div>
-            <div style={styles.label}>Notificar Platina (100%)</div>
-            <div style={styles.hint}>
-              Envia uma notificação especial ao completar 100% de um jogo.
-            </div>
-          </div>
-          <input
-            type="checkbox"
-            checked={discordNotifyPlatinum}
-            onChange={(e) => {
-              const checked = e.target.checked
-              setDiscordNotifyPlatinum(checked)
-              void updateDiscordSetting('discord_notify_platinum', checked ? '1' : '0')
-            }}
-            style={styles.checkbox}
-          />
-        </label>
-
-        <div style={styles.row}>
-          <div style={{ flex: 1 }}>
-            {webhookStatus && (
-              <span
+            <div style={styles.actionsRow}>
+              <button
+                type="button"
+                onClick={handleSyncAchievements}
+                disabled={syncDisabled}
                 style={{
-                  fontSize: 12.5,
-                  color: webhookStatus.ok ? '#4ade80' : '#f87171'
+                  ...styles.secondaryButton,
+                  opacity: syncDisabled ? 0.55 : 1,
+                  cursor: syncDisabled ? 'not-allowed' : 'pointer'
                 }}
               >
-                {webhookStatus.msg}
-              </span>
-            )}
+                <RefreshCw
+                  size={14}
+                  style={{ animation: syncing ? 'spin 1s linear infinite' : 'none' }}
+                />
+                {syncing
+                  ? 'Sincronizando...'
+                  : `Sincronizar (${syncStatus?.remaining ?? 4}/${syncStatus?.limit ?? 4} hoje)`}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleUnlinkBot}
+                style={{ ...styles.secondaryButton, ...styles.dangerButton }}
+              >
+                <Unlink size={14} />
+                Desvincular conta
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={handleTestWebhook}
-            disabled={testingWebhook || !discordUrl.trim()}
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={styles.fieldGroup}>
+              <label style={styles.label}>URL da API do Bot</label>
+              <input
+                type="text"
+                value={botApiUrl}
+                onChange={(e) => setBotApiUrl(e.target.value)}
+                placeholder="http://localhost:3333"
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.fieldGroup}>
+              <label style={styles.label}>
+                Código do comando <code style={styles.codeInline}>/vincular</code>
+              </label>
+              <div style={styles.urlRow}>
+                <input
+                  type="text"
+                  value={linkCode}
+                  onChange={(e) => setLinkCode(e.target.value.toUpperCase())}
+                  placeholder="TP-8F3K9A"
+                  style={styles.input}
+                />
+                <button
+                  type="button"
+                  onClick={handleLinkBot}
+                  disabled={linking || !linkCode.trim()}
+                  style={{
+                    ...styles.primaryButton,
+                    opacity: linking || !linkCode.trim() ? 0.6 : 1
+                  }}
+                >
+                  <Link2 size={14} />
+                  {linking ? 'Vinculando...' : 'Vincular conta'}
+                </button>
+              </div>
+              <span style={styles.hint}>
+                Use o comando <code>/vincular</code> no Discord para gerar um código válido por 10
+                minutos.
+              </span>
+            </div>
+          </div>
+        )}
+
+        {linkFeedback && (
+          <div
             style={{
-              ...styles.secondaryButton,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              opacity: testingWebhook || !discordUrl.trim() ? 0.6 : 1
+              fontSize: 12.5,
+              color: linkFeedback.ok ? '#4ade80' : '#f87171'
             }}
           >
-            <Send size={14} />
-            {testingWebhook ? 'Enviando...' : 'Testar Webhook'}
-          </button>
-        </div>
+            {linkFeedback.text}
+          </div>
+        )}
       </section>
 
       {/* Áudio */}
@@ -291,6 +288,7 @@ export function SettingsPage(): React.JSX.Element {
             />
           </div>
           <button
+            type="button"
             onClick={() => window.trophypulse.triggerTestNotification('gold')}
             style={styles.secondaryButton}
           >
@@ -335,7 +333,7 @@ export function SettingsPage(): React.JSX.Element {
         <div style={styles.infoGrid}>
           <div>
             <div style={styles.hint}>Versão</div>
-            <div style={styles.infoValue}>v{status?.version ?? '1.2.0'}</div>
+            <div style={styles.infoValue}>v{status?.version ?? '1.3.0'}</div>
           </div>
           <div>
             <div style={styles.hint}>Plataforma</div>
@@ -419,10 +417,41 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'space-between',
     gap: 16
   },
+  actionsRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap'
+  },
+  fieldGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6
+  },
   urlRow: {
     display: 'flex',
     alignItems: 'center',
     gap: 8
+  },
+  linkedBox: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+    flexWrap: 'wrap'
+  },
+  linkedInfo: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4
+  },
+  linkedStatus: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    fontSize: 13.5,
+    fontWeight: 600,
+    color: '#4ade80'
   },
   input: {
     flex: 1,
@@ -434,28 +463,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 13,
     outline: 'none'
   },
-  select: {
-    padding: '8px 12px',
-    borderRadius: 10,
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    background: '#1c1d23',
-    color: '#f4f4f5',
-    fontSize: 13,
-    cursor: 'pointer'
-  },
-  iconButton: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    background: 'rgba(255, 255, 255, 0.07)',
-    color: '#f4f4f5',
-    cursor: 'pointer',
-    flexShrink: 0
-  },
   label: {
     fontSize: 14,
     fontWeight: 500,
@@ -465,12 +472,37 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 12,
     color: 'rgba(228, 228, 231, 0.5)'
   },
+  infoInline: {
+    color: '#f4f4f5',
+    fontWeight: 500
+  },
+  codeInline: {
+    fontSize: 12,
+    color: 'rgba(228, 228, 231, 0.8)'
+  },
   checkbox: {
     width: 18,
     height: 18,
     cursor: 'pointer'
   },
+  primaryButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 7,
+    padding: '9px 14px',
+    borderRadius: 10,
+    border: '1px solid rgba(88, 101, 242, 0.5)',
+    background: '#5865F2',
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: 500,
+    cursor: 'pointer',
+    flexShrink: 0
+  },
   secondaryButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 7,
     padding: '8px 14px',
     borderRadius: 10,
     border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -479,6 +511,11 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 13,
     cursor: 'pointer',
     flexShrink: 0
+  },
+  dangerButton: {
+    borderColor: 'rgba(248, 113, 113, 0.3)',
+    background: 'rgba(248, 113, 113, 0.1)',
+    color: '#f87171'
   },
   infoGrid: {
     display: 'grid',

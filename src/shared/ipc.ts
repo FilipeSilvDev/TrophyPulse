@@ -74,10 +74,37 @@ export interface DiscordWebhookSettings {
   notifyPlatinum: boolean
 }
 
+export interface BotLinkStatus {
+  linked: boolean
+  discordId: string | null
+  steamId64: string | null
+  apiUrl: string
+}
+
+export interface BotLinkResult {
+  ok: boolean
+  discordId?: string
+  steamId64?: string
+  error?: string
+}
+
+export interface BotSyncStatus {
+  limit: number
+  used: number
+  remaining: number
+  date: string
+}
+
+export interface BotSyncResult {
+  ok: boolean
+  synced?: number
+  total?: number
+  totalPoints?: number
+  error?: string
+  status?: BotSyncStatus
+}
+
 export interface TrophyPulseAPI {
-  getAppStatus: () => Promise<AppStatus>
-  getSetting: (key: string) => Promise<string | null>
-  setSetting: (key: string, value: string) => Promise<void>
   scanSteam: () => Promise<SteamInfo>
   getGames: () => Promise<Array<{
     appId: number
@@ -95,5 +122,17 @@ export interface TrophyPulseAPI {
   testDiscordWebhook: (url: string) => Promise<{ ok: boolean; error?: string }>
   onDiscordCardRender: (cb: (payload: TrophyNotificationPayload) => void) => () => void
   notifyDiscordCardReady: () => void
+
+  // Discord Link
+  getBotLinkStatus: () => Promise<BotLinkStatus>
+  linkBotAccount: (code: string, apiUrl?: string) => Promise<BotLinkResult>
+  unlinkBotAccount: () => Promise<void>
+  getBotSyncStatus: () => Promise<BotSyncStatus>
+  syncBotAchievements: () => Promise<BotSyncResult>
+
+  // Aplicativo Config
+  getAppStatus: () => Promise<AppStatus>
+  getSetting: (key: string) => Promise<string | null>
+  setSetting: (key: string, value: string) => Promise<void>
   quitApp: () => Promise<void>
 }
