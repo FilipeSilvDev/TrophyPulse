@@ -160,24 +160,28 @@ export class AchievementWatcher {
 
     for (const [key, state] of currentUnlocked) {
       if (this.activeContext.knownUnlocked.has(key)) continue
+
+      // Ignora estatísticas numéricas que não pertencem ao schema de conquistas
+      const meta = this.activeContext.schema.get(key)
+      if (!meta) continue
+
       this.activeContext.knownUnlocked.add(key)
 
       const achievementId = `${this.activeContext.appId}:${key}`
       markAchievementUnlocked(this.activeContext.appId, achievementId, state.unlockedAt, true)
 
-      const meta = this.activeContext.schema.get(key)
-      const rarity = meta ? this.activeContext.rarities.get(meta.apiName) : undefined
+      const rarity = this.activeContext.rarities.get(meta.apiName)
       const tier = classifyTierByRarity(rarity)
 
       notificationQueue.enqueue({
         id: `${achievementId}-${Date.now()}`,
         appId: this.activeContext.appId,
         gameName: this.activeContext.gameName,
-        title: meta?.displayName ?? 'Conquista desbloqueada!',
-        description: meta?.description || this.activeContext.gameName,
+        title: meta.displayName,
+        description: meta.description || this.activeContext.gameName,
         tier,
         rarity,
-        iconUrl: meta?.iconUrl,
+        iconUrl: meta.iconUrl,
         durationMs: 4500
       })
     }
